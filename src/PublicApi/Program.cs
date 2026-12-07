@@ -19,7 +19,12 @@ var builder = WebApplication.CreateBuilder(args);
 // Add service defaults & Aspire components.
 builder.AddAspireServiceDefaults();
 
-builder.Services.AddFastEndpoints();
+builder.Services.AddFastEndpoints(options =>
+{
+    // Endpoints all live in this assembly; scanning every loaded assembly fails on BlazorInputFile under the test host
+    options.DisableAutoDiscovery = true;
+    options.Assemblies = [typeof(Program).Assembly];
+});
 
 // Use to force loading of appsettings.json of test project
 builder.Configuration.AddConfigurationFile("appsettings.test.json");
