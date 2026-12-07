@@ -262,3 +262,6 @@ pub/
 .azure
 
 .env
+
+# ASP.NET Core Data Protection key ring files must never be committed
+key-*.xml
