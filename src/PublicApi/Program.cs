@@ -64,6 +64,8 @@ builder.AddSeqEndpoint(connectionName: "seq", options =>
     options.ServerUrl = seqUrl;
 });
 
+builder.Services.AddAuthRateLimiter();
+
 builder.Services.AddHsts(options =>
 {
     options.MaxAge = TimeSpan.FromDays(365);
@@ -88,6 +90,8 @@ else
     app.UseHsts();
 }
 
+// Outside the exception handler so the record shows the status the caller actually received
+app.UseMiddleware<AuditLoggingMiddleware>();
 app.UseMiddleware<ExceptionMiddleware>();
 
 app.UseHttpsRedirection();
@@ -95,6 +99,8 @@ app.UseHttpsRedirection();
 app.UseRouting();
 
 app.UseCors(CORS_POLICY);
+
+app.UseRateLimiter();
 
 app.UseAuthorization();
 

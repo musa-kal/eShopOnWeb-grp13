@@ -54,6 +54,7 @@ builder.Services.AddJwtSettings(builder.Configuration, builder.Environment);
 builder.Services.AddScoped<ITokenClaimsService, IdentityTokenClaimService>();
 builder.Services.AddCoreServices(builder.Configuration);
 builder.Services.AddWebServices(builder.Configuration);
+builder.Services.AddAccountRateLimiter();
 
 // Add memory cache services
 builder.Services.AddMemoryCache();
@@ -127,6 +128,7 @@ app.UseBlazorFrameworkFiles();
 app.UseStaticFiles();
 app.UseRouting();
 
+app.UseRateLimiter();
 app.UseCookiePolicy();
 app.UseAuthentication();
 app.UseAuthorization();
