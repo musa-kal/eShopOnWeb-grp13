@@ -41,6 +41,7 @@ public class SecurityHeadersTest : IClassFixture<TestApplication>
 
         Assert.Equal("default-src 'self'", directives["default-src"]);
         Assert.Equal("script-src 'self' 'wasm-unsafe-eval'", directives["script-src"]);
+        Assert.Equal($"style-src 'self' 'unsafe-hashes' '{Microsoft.eShopWeb.Web.SecurityHeadersMiddleware.ValidationSummaryStyleHash}'", directives["style-src"]);
         Assert.Equal("object-src 'none'", directives["object-src"]);
         Assert.Equal("base-uri 'self'", directives["base-uri"]);
         Assert.Equal("form-action 'self'", directives["form-action"]);
@@ -59,9 +60,12 @@ public class SecurityHeadersTest : IClassFixture<TestApplication>
 
         var externalReferences = Regex.Matches(html, @"<(script|link)\b[^>]*\b(src|href)=""(https?:)?//[^""]+""", RegexOptions.IgnoreCase);
         var inlineScripts = Regex.Matches(html, @"<script\b(?![^>]*\bsrc=)[^>]*>", RegexOptions.IgnoreCase);
+        var inlineStyles = Regex.Matches(html, @"<style\b|\sstyle=", RegexOptions.IgnoreCase);
 
         Assert.Empty(externalReferences);
         Assert.Empty(inlineScripts);
+        // The only inline style is the one the validation summary renders, which the policy allows by hash
+        Assert.All(inlineStyles, style => Assert.Contains("display:none", html.Substring(style.Index, 40)));
         Assert.DoesNotContain("javascript:", html, StringComparison.OrdinalIgnoreCase);
     }
 
