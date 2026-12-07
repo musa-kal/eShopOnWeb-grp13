@@ -35,6 +35,19 @@ public class Order : BaseEntity, IAggregateRoot
     //https://msdn.microsoft.com/en-us/library/e78dcd75(v=vs.110).aspx 
     public IReadOnlyCollection<OrderItem> OrderItems => _orderItems.AsReadOnly();
 
+    // Not a valid user name, so no account can ever match it
+    public const string RemovedBuyerId = "[removed]";
+
+    /// <summary>
+    /// Detaches the order from its buyer and clears the shipping address.
+    /// Used when a user deletes their personal data; the order lines stay for the sales records.
+    /// </summary>
+    public void RemoveBuyerData()
+    {
+        BuyerId = RemovedBuyerId;
+        ShipToAddress = new Address(string.Empty, string.Empty, string.Empty, string.Empty, string.Empty);
+    }
+
     public decimal Total()
     {
         var total = 0m;
