@@ -100,7 +100,11 @@ app.UseAuthorization();
 
 app.UseFastEndpoints();
 
-app.UseSwaggerGen();
+// The API description is only published in Development, or when Swagger:Enabled is set for a test environment
+if (app.Environment.IsDevelopment() || app.Configuration.GetValue<bool>("Swagger:Enabled"))
+{
+    app.UseSwaggerGen();
+}
 
 app.Logger.LogInformation("LAUNCHING PublicApi");
 app.Run();
