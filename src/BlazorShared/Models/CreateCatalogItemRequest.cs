@@ -9,9 +9,11 @@ public class CreateCatalogItemRequest
     public int CatalogBrandId { get; set; }
 
     [Required(ErrorMessage = "The Name field is required")]
+    [StringLength(50)]
     public string Name { get; set; } = string.Empty;
 
     [Required(ErrorMessage = "The Description field is required")]
+    [StringLength(1000)]
     public string Description { get; set; } = string.Empty;
 
     // decimal(18,2)
