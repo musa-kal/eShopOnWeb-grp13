@@ -41,6 +41,7 @@ public class OrderDetailOnGet : IClassFixture<TestApplication>
         var body = await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken);
 
         Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
+        Assert.Contains("Order not found", body);
         Assert.DoesNotContain("123 Main St.", body);
     }
 
