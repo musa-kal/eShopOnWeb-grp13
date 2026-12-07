@@ -12,6 +12,7 @@ public class AccountControllerSignIn : IClassFixture<TestApplication>
     {
         Client = factory.CreateClient(new WebApplicationFactoryClientOptions
         {
+            BaseAddress = TestApplication.HttpsBaseAddress,
             AllowAutoRedirect = false
         });
     }

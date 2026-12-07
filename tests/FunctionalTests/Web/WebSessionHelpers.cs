@@ -7,12 +7,11 @@ public static class WebSessionHelpers
 {
     public const string DemoUserName = "demouser@microsoft.com";
 
-    // HTTPS base address so the client keeps cookies that are marked Secure
     public static HttpClient CreateHttpsClient(this TestApplication factory, bool allowAutoRedirect = false)
     {
         return factory.CreateClient(new WebApplicationFactoryClientOptions
         {
-            BaseAddress = new Uri("https://localhost"),
+            BaseAddress = TestApplication.HttpsBaseAddress,
             AllowAutoRedirect = allowAutoRedirect
         });
     }
