@@ -8,6 +8,18 @@ param keyVaultName string
 param sqlAdmin string = 'sqlAdmin'
 param connectionStringKey string = 'AZURE-SQL-CONNECTION-STRING'
 
+// Subnet (with a Microsoft.Sql service endpoint) that may reach the server. This is how the apps connect.
+param allowedSubnetId string = ''
+
+// The 0.0.0.0 rule admits every Azure-hosted client, of any tenant, so it is off by default.
+// The user-creation script below runs in an Azure container outside the subnet: enable this only
+// for the first provisioning of an environment, then redeploy with it disabled.
+param allowAzureServices bool = false
+
+// db_ddladmin is needed while the apps apply EF Core migrations at startup.
+// Set to false once migrations are applied by a release step under a separate account.
+param grantSchemaChanges bool = true
+
 @secure()
 param sqlAdminPassword string
 @secure()
@@ -34,12 +46,19 @@ resource sqlServer 'Microsoft.Sql/servers@2022-05-01-preview' = {
     }
   }
 
-  resource firewall 'firewallRules' = {
+  resource firewall 'firewallRules' = if (allowAzureServices) {
     name: 'AllowAllWindowsAzureIps'
     properties: {
       // Azure services only
       startIpAddress: '0.0.0.0'
       endIpAddress: '0.0.0.0'
+    }
+  }
+
+  resource appSubnetRule 'virtualNetworkRules' = if (!empty(allowedSubnetId)) {
+    name: 'allow-app-subnet'
+    properties: {
+      virtualNetworkSubnetId: allowedSubnetId
     }
   }
 }
@@ -78,6 +97,10 @@ resource sqlDeploymentScript 'Microsoft.Resources/deploymentScripts@2020-10-01' 
         name: 'SQLADMIN'
         value: sqlAdmin
       }
+      {
+        name: 'DDLROLE'
+        value: grantSchemaChanges ? 'alter role db_ddladmin add member ${appUser}' : ''
+      }
     ]
 
     scriptContent: '''
@@ -89,7 +112,11 @@ drop user ${APPUSERNAME}
 go
 create user ${APPUSERNAME} with password = '${APPUSERPASSWORD}'
 go
-alter role db_owner add member ${APPUSERNAME}
+alter role db_datareader add member ${APPUSERNAME}
+go
+alter role db_datawriter add member ${APPUSERNAME}
+go
+${DDLROLE}
 go
 SCRIPT_END
 

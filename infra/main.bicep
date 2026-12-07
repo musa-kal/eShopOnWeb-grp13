@@ -22,6 +22,10 @@ param identityDatabaseName string = 'identityDatabase'
 param identityDatabaseServerName string = ''
 param appServicePlanName string = ''
 param keyVaultName string = ''
+param virtualNetworkName string = ''
+
+@description('Keep false. Set true only for the first provisioning of an environment, so the SQL user-creation script can reach the servers, then redeploy with false.')
+param sqlAllowAzureServices bool = false
 
 @description('Id of the user or app to assign application roles')
 param principalId string = ''
@@ -68,6 +72,17 @@ resource rg 'Microsoft.Resources/resourceGroups@2021-04-01' = {
   tags: tags
 }
 
+// Network the apps use to reach the SQL servers
+module vnet './core/networking/vnet.bicep' = {
+  name: 'vnet'
+  scope: rg
+  params: {
+    name: !empty(virtualNetworkName) ? virtualNetworkName : 'vnet-${resourceToken}'
+    location: location
+    tags: tags
+  }
+}
+
 // The application frontend
 module web './core/host/appservice.bicep' = {
   name: 'web'
@@ -79,6 +94,7 @@ module web './core/host/appservice.bicep' = {
     keyVaultName: keyVault.outputs.name
     runtimeName: 'dotnetcore'
     runtimeVersion: '10.0'
+    virtualNetworkSubnetId: vnet.outputs.appSubnetId
     tags: union(tags, { 'azd-service-name': 'web' })
     appSettings: {
       AZURE_SQL_CATALOG_CONNECTION_STRING_KEY: 'AZURE-SQL-CATALOG-CONNECTION-STRING'
@@ -110,6 +126,7 @@ module api './core/host/appservice.bicep' = {
     keyVaultName: keyVault.outputs.name
     runtimeName: 'dotnetcore'
     runtimeVersion: '10.0'
+    virtualNetworkSubnetId: vnet.outputs.appSubnetId
     tags: union(tags, { 'azd-service-name': 'api' })
     appSettings: {
       ConnectionStrings__CatalogConnection: '@Microsoft.KeyVault(VaultName=${vaultName};SecretName=AZURE-SQL-CATALOG-CONNECTION-STRING)'
@@ -147,6 +164,8 @@ module catalogDb './core/database/sqlserver/sqlserver.bicep' = {
     appUserPassword: appUserPassword
     keyVaultName: keyVault.outputs.name
     connectionStringKey: 'AZURE-SQL-CATALOG-CONNECTION-STRING'
+    allowedSubnetId: vnet.outputs.appSubnetId
+    allowAzureServices: sqlAllowAzureServices
   }
 }
 
@@ -163,6 +182,8 @@ module identityDb './core/database/sqlserver/sqlserver.bicep' = {
     appUserPassword: appUserPassword
     keyVaultName: keyVault.outputs.name
     connectionStringKey: 'AZURE-SQL-IDENTITY-CONNECTION-STRING'
+    allowedSubnetId: vnet.outputs.appSubnetId
+    allowAzureServices: sqlAllowAzureServices
   }
 }
 
