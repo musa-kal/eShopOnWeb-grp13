@@ -32,3 +32,11 @@ window.hideBodyOverflow = () => {
 window.showBodyOverflow = () => {
     document.body.classList.remove("body-no-overflow");
 };
+
+// A page restored from the back/forward cache still holds the signed-in state it had
+// when the user left it. Reload it so the server decides again who may see the admin panel.
+window.addEventListener("pageshow", (event) => {
+    if (event.persisted) {
+        window.location.reload();
+    }
+});

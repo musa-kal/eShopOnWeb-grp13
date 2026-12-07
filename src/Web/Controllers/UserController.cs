@@ -44,6 +44,18 @@ public class UserController : ControllerBase
     [AllowAnonymous]
     public async Task<IActionResult> Logout()
     {
+        if (User.Identity?.IsAuthenticated != true)
+        {
+            return Ok();
+        }
+
+        // API tokens handed to the admin panel must stop working together with the session
+        var user = await _signInManager.UserManager.GetUserAsync(User);
+        if (user != null)
+        {
+            await _signInManager.UserManager.RevokeApiTokensAsync(user);
+        }
+
         await _signInManager.SignOutAsync();
         await HttpContext.SignOutAsync(CookieAuthenticationDefaults.AuthenticationScheme);
         var userId = _signInManager.Context.User.Claims.First(c => c.Type == ClaimTypes.Name);

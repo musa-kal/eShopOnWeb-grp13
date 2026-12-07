@@ -8,6 +8,8 @@
     protected override async Task OnInitializedAsync()
     {
         await HttpClient.PostAsync("User/Logout", null);
+        // Do not leave the API token behind in a page the browser may restore on Back
+        HttpClient.DefaultRequestHeaders.Authorization = null;
         await new Route(JSRuntime).RouteOutside("/Identity/Account/Login");
     }
 

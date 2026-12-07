@@ -1,6 +1,8 @@
-﻿using BlazorShared;
+﻿using System.Threading.Tasks;
+using BlazorShared;
 using FastEndpoints.Swagger;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.AspNetCore.Identity;
 using Microsoft.eShopWeb.ApplicationCore.Interfaces;
 using Microsoft.eShopWeb.ApplicationCore.Services;
 using Microsoft.eShopWeb.Infrastructure;
@@ -57,7 +59,21 @@ public static class ServiceCollectionExtensions
                     ValidAudience = settings.Audience,
                     ValidateLifetime = true
                 };
+                config.Events = new JwtBearerEvents { OnTokenValidated = RejectRevokedTokenAsync };
             });
+    }
+
+    // A valid signature is not enough: the user must still exist and must not have signed out since the token was issued
+    private static async Task RejectRevokedTokenAsync(TokenValidatedContext context)
+    {
+        var userManager = context.HttpContext.RequestServices.GetRequiredService<UserManager<ApplicationUser>>();
+        var userName = context.Principal?.Identity?.Name;
+        var user = userName is null ? null : await userManager.FindByNameAsync(userName);
+
+        if (user is null || !await userManager.IsApiTokenCurrentAsync(user, context.Principal!))
+        {
+            context.Fail("The token has been revoked.");
+        }
     }
 
     public static void AddCorsPolicy(this IServiceCollection services, string policyName, BaseUrlConfiguration baseUrlConfig)
