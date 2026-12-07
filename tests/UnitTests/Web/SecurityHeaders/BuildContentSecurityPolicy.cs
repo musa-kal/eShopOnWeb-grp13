@@ -31,17 +31,11 @@ public class BuildContentSecurityPolicy
         var admin = SecurityHeadersMiddleware.BuildContentSecurityPolicy(null, isDevelopment: false, allowInlineStyleAttributes: true);
 
         Assert.DoesNotContain("'unsafe-inline'", standard);
-        Assert.Contains($"style-src 'self' 'unsafe-hashes' '{SecurityHeadersMiddleware.ValidationSummaryStyleHash}'", standard);
+        Assert.Contains("style-src 'self';", standard);
         Assert.Contains("style-src 'self'; style-src-attr 'unsafe-inline'", admin);
     }
 
-    [Fact]
-    public void StyleHashMatchesTheValidationSummaryAttribute()
-    {
-        var hash = Convert.ToBase64String(System.Security.Cryptography.SHA256.HashData(System.Text.Encoding.UTF8.GetBytes("display:none")));
 
-        Assert.Equal(SecurityHeadersMiddleware.ValidationSummaryStyleHash, $"sha256-{hash}");
-    }
 
     [Fact]
     public void AllowsWebSocketsOnlyInDevelopment()

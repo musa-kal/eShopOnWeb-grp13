@@ -8,9 +8,7 @@ namespace Microsoft.eShopWeb.Web;
 /// </summary>
 public sealed class SecurityHeadersMiddleware
 {
-    // The MVC validation summary renders <li style="display:none"> while it has no errors.
-    // This is the hash of that one attribute value, so no other inline style is allowed.
-    public const string ValidationSummaryStyleHash = "sha256-aqNNdDLnnrDOnTNdkJpYlAxKVJtLt9CtFLklmInuUAE=";
+
 
     private readonly RequestDelegate _next;
     private readonly string _contentSecurityPolicy;
@@ -59,7 +57,7 @@ public sealed class SecurityHeadersMiddleware
             "default-src 'self'",
             // 'wasm-unsafe-eval' lets the Blazor WebAssembly runtime compile; inline script stays blocked
             "script-src 'self' 'wasm-unsafe-eval'",
-            allowInlineStyleAttributes ? "style-src 'self'; style-src-attr 'unsafe-inline'" : $"style-src 'self' 'unsafe-hashes' '{ValidationSummaryStyleHash}'",
+            allowInlineStyleAttributes ? "style-src 'self'; style-src-attr 'unsafe-inline'" : "style-src 'self'",
             "img-src 'self' data:",
             "font-src 'self'",
             $"connect-src {connectSources}",
