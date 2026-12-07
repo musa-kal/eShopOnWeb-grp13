@@ -12,4 +12,12 @@ public class OrderWithItemsByIdSpec : Specification<Order>
             .Include(o => o.OrderItems)
             .ThenInclude(i => i.ItemOrdered);
     }
+
+    public OrderWithItemsByIdSpec(int orderId, string buyerId)
+    {
+        Query
+            .Where(order => order.Id == orderId && order.BuyerId == buyerId)
+            .Include(o => o.OrderItems)
+            .ThenInclude(i => i.ItemOrdered);
+    }
 }
