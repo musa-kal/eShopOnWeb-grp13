@@ -20,6 +20,14 @@ jobs:
 
     steps:
     - uses: actions/checkout@v4
+      with:
+        fetch-depth: 0
+
+    - name: Scan commits for secrets
+      uses: gitleaks/gitleaks-action@v2
+      env:
+        GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
     - name: Setup .NET
       uses: actions/setup-dotnet@v1
       with:
@@ -28,6 +36,15 @@ jobs:
 
     - name: Build with dotnet
       run: dotnet build ${{ env.SOLUTION_FILE }} --configuration Release
+
+    - name: Fail on NuGet packages with known vulnerabilities
+      run: |
+        status=0
+        for project in src/*/*.csproj tests/*/*.csproj; do
+          dotnet list "$project" package --vulnerable --include-transitive | tee scan.log
+          if grep -q "has the following vulnerable packages" scan.log; then status=1; fi
+        done
+        exit $status
 
       # See https://josh-ops.com/posts/github-code-coverage/
       # Add coverlet.collector nuget package to test project - 'dotnet add <TestProject.cspoj> package coverlet
