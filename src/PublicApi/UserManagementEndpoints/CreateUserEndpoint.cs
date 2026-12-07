@@ -43,16 +43,23 @@ public class CreateUserEndpoint(UserManager<ApplicationUser> userManager, IHostE
         newUser.FromUserDto(request.User, copyId: false);
 
         var createUser = await userManager.CreateAsync(newUser);
-        if (createUser.Succeeded)
+        if (!createUser.Succeeded)
         {
-            var createdUser = await userManager.FindByNameAsync(request.User.UserName);
-            // Outside local development, users are created without a password and must set one themselves
-            if (environment.IsLocalDevelopment())
+            foreach (var error in createUser.Errors)
             {
-                await userManager.AddPasswordAsync(createdUser!, AuthorizationConstants.DEFAULT_PASSWORD);
+                AddError(error.Description);
             }
-            response.UserId = createdUser!.Id;
-            await Send.CreatedAtAsync<UserGetByIdEndpoint>(new { UserId = createdUser!.Id }, response, cancellation: ct);
+            await Send.ErrorsAsync(400, ct);
+            return;
         }
+
+        var createdUser = await userManager.FindByNameAsync(request.User.UserName);
+        // Outside local development, users are created without a password and must set one themselves
+        if (environment.IsLocalDevelopment())
+        {
+            await userManager.AddPasswordAsync(createdUser!, AuthorizationConstants.DEFAULT_PASSWORD);
+        }
+        response.UserId = createdUser!.Id;
+        await Send.CreatedAtAsync<UserGetByIdEndpoint>(new { UserId = createdUser!.Id }, response, cancellation: ct);
     }
 }

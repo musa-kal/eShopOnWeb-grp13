@@ -11,9 +11,9 @@ These are the starting accounts and their role assignments:
 
 | Account Name | Password | Role |
 |--------------|----------|------|
-| demouser@microsoft.com | Pass@word1 | |
-| productmgr@microsoft.com | Pass@word1 | Product Manager |
-| admin@microsoft.com | Pass@word1 | Administrator |
+| demouser@microsoft.com | Pass@word12345 | |
+| productmgr@microsoft.com | Pass@word12345 | Product Manager |
+| admin@microsoft.com | Pass@word12345 | Administrator |
 
 ## Managing Role Membership
 

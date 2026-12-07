@@ -37,6 +37,7 @@ builder.Services.AddIdentity<ApplicationUser, IdentityRole>()
         .AddRoles<IdentityRole>()
         .AddEntityFrameworkStores<AppIdentityDbContext>()
         .AddDefaultTokenProviders();
+builder.Services.ConfigureIdentityPolicy();
 
 builder.Services.AddCustomServices(builder.Configuration);
 

@@ -25,6 +25,7 @@ builder.Services.AddIdentity<ApplicationUser, IdentityRole>()
            .AddDefaultUI()
            .AddEntityFrameworkStores<AppIdentityDbContext>()
            .AddDefaultTokenProviders();
+builder.Services.ConfigureIdentityPolicy();
 
 var gitHubClientId = builder.Configuration["GitHub:ClientId"] ?? string.Empty;
 
