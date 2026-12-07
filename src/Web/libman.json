@@ -3,7 +3,7 @@
   "defaultProvider": "cdnjs",
   "libraries": [
     {
-      "library": "jquery@3.6.3",
+      "library": "jquery@3.7.1",
       "destination": "wwwroot/lib/jquery/"
     },
     {
@@ -12,9 +12,7 @@
         "css/bootstrap.css",
         "css/bootstrap.css.map",
         "css/bootstrap.min.css",
-        "css/bootstrap.min.css.map",
-        "js/bootstrap.js",
-        "js/bootstrap.min.js"
+        "css/bootstrap.min.css.map"
       ],
       "destination": "wwwroot/lib/bootstrap/dist/"
     },
@@ -23,7 +21,7 @@
       "destination": "wwwroot/lib/jquery-validation-unobtrusive/"
     },
     {
-      "library": "jquery-validate@1.19.5",
+      "library": "jquery-validate@1.21.0",
       "destination": "wwwroot/lib/jquery-validate/",
       "files": [
         "jquery.validate.min.js",

@@ -91,6 +91,13 @@ builder.AddSeqEndpoint(connectionName: "seq");
 
 builder.Services.AddDatabaseDeveloperPageExceptionFilter();
 
+builder.Services.AddHsts(options =>
+{
+    options.MaxAge = TimeSpan.FromDays(365);
+    options.IncludeSubDomains = true;
+});
+builder.WebHost.ConfigureKestrel(options => options.AddServerHeader = false);
+
 var app = builder.Build();
 
 app.Logger.LogInformation("App created...");
@@ -107,6 +114,8 @@ if (!string.IsNullOrEmpty(catalogBaseUrl))
     });
 }
 
+
+app.UseMiddleware<SecurityHeadersMiddleware>();
 
 app.UseCustomHealthChecks();
 

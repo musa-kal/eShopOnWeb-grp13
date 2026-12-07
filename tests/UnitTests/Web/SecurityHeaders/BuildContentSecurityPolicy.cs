@@ -1,0 +1,36 @@
+using Microsoft.eShopWeb.Web;
+using Xunit;
+
+namespace Microsoft.eShopWeb.UnitTests.Web.SecurityHeaders;
+
+public class BuildContentSecurityPolicy
+{
+    [Fact]
+    public void AllowsConnectionsToTheApiOrigin()
+    {
+        var policy = SecurityHeadersMiddleware.BuildContentSecurityPolicy("https://api.example.com/api/", isDevelopment: false);
+
+        Assert.Contains("connect-src 'self' https://api.example.com;", policy);
+    }
+
+    [Fact]
+    public void DoesNotAllowInlineOrEvaluatedScript()
+    {
+        var policy = SecurityHeadersMiddleware.BuildContentSecurityPolicy("https://api.example.com/api/", isDevelopment: false);
+
+        var scriptDirective = policy.Split(';', StringSplitOptions.TrimEntries).Single(d => d.StartsWith("script-src"));
+        Assert.DoesNotContain("'unsafe-inline'", scriptDirective);
+        Assert.DoesNotContain("'unsafe-eval'", scriptDirective);
+        Assert.DoesNotContain("*", scriptDirective);
+    }
+
+    [Fact]
+    public void AllowsWebSocketsOnlyInDevelopment()
+    {
+        var production = SecurityHeadersMiddleware.BuildContentSecurityPolicy(null, isDevelopment: false);
+        var development = SecurityHeadersMiddleware.BuildContentSecurityPolicy(null, isDevelopment: true);
+
+        Assert.DoesNotContain("ws:", production);
+        Assert.Contains("ws: wss:", development);
+    }
+}
