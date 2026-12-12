@@ -1,5 +1,6 @@
 ﻿using System.Security.Claims;
 using BlazorAdmin.Authorization;
+using Microsoft.AspNetCore.Antiforgery;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Authorization;
@@ -20,16 +21,19 @@ public class UserController : ControllerBase
     private readonly SignInManager<ApplicationUser> _signInManager;
     private readonly ILogger<UserController> _logger;
     private readonly IMemoryCache _cache;
+    private readonly IAntiforgery _antiforgery;
 
     public UserController(ITokenClaimsService tokenClaimsService,
                           SignInManager<ApplicationUser> signInManager,
                           ILogger<UserController> logger,
-                          IMemoryCache cache)
+                          IMemoryCache cache,
+                          IAntiforgery antiforgery)
     {
         _tokenClaimsService = tokenClaimsService;
         _signInManager = signInManager;
         _logger = logger;
         _cache = cache;
+        _antiforgery = antiforgery;
     }
 
     [HttpGet]
@@ -38,10 +42,24 @@ public class UserController : ControllerBase
     public async Task<IActionResult> GetCurrentUser() =>
         Ok(await CreateUserInfo(User));
 
+    /// <summary>
+    /// Gives the admin panel an anti-forgery request token for its sign-out call.
+    /// Another site cannot read this response (no CORS), so it cannot obtain a valid token.
+    /// </summary>
+    [HttpGet("AntiforgeryToken")]
+    [AllowAnonymous]
+    public IActionResult GetAntiforgeryToken()
+    {
+        var tokens = _antiforgery.GetAndStoreTokens(HttpContext);
+        Response.Headers.CacheControl = "no-store";
+        return Ok(new AntiforgeryTokenInfo { RequestToken = tokens.RequestToken });
+    }
+
     [Route("Logout")]
     [HttpPost]
     [Authorize]
     [AllowAnonymous]
+    [ValidateAntiForgeryToken]
     public async Task<IActionResult> Logout()
     {
         if (User.Identity?.IsAuthenticated != true)

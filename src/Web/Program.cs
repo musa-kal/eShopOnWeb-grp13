@@ -72,6 +72,8 @@ builder.Services.AddMvc(options =>
 
 });
 builder.Services.AddControllersWithViews();
+// The admin panel sends its anti-forgery token in this header (forms keep using the hidden field)
+builder.Services.AddAntiforgery(options => options.HeaderName = BlazorAdmin.Authorization.AntiforgeryTokenInfo.HeaderName);
 builder.Services.AddRazorPages(options =>
 {
     options.Conventions.AuthorizePage("/Basket/Checkout");

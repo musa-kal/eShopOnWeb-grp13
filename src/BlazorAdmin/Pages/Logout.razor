@@ -2,12 +2,17 @@
 @inject IJSRuntime JSRuntime
 @inject HttpClient HttpClient
 @inherits BlazorAdmin.Helpers.BlazorComponent
+@using BlazorAdmin.Authorization
 
 @code {
 
     protected override async Task OnInitializedAsync()
     {
-        await HttpClient.PostAsync("User/Logout", null);
+        // Sign-out changes state, so the server requires an anti-forgery token in a header
+        var antiforgery = await HttpClient.GetFromJsonAsync<AntiforgeryTokenInfo>("User/AntiforgeryToken");
+        using var request = new HttpRequestMessage(HttpMethod.Post, "User/Logout");
+        request.Headers.Add(AntiforgeryTokenInfo.HeaderName, antiforgery?.RequestToken);
+        await HttpClient.SendAsync(request);
         // Do not leave the API token behind in a page the browser may restore on Back
         HttpClient.DefaultRequestHeaders.Authorization = null;
         await new Route(JSRuntime).RouteOutside("/Identity/Account/Login");

@@ -1,6 +1,7 @@
 using System.IdentityModel.Tokens.Jwt;
 using System.Net;
 using System.Text.Json;
+using BlazorAdmin.Authorization;
 using Microsoft.eShopWeb.ApplicationCore.Constants;
 using Xunit;
 
@@ -24,7 +25,7 @@ public class UserControllerLogout : IClassFixture<TestApplication>
         await client.LoginAsync(AdminUserName, AuthorizationConstants.DEFAULT_PASSWORD);
         var versionBefore = await GetTokenVersionAsync(client);
 
-        var logoutResponse = await client.PostAsync("/User/Logout", null, TestContext.Current.CancellationToken);
+        var logoutResponse = await PostLogoutAsync(client, await GetAntiforgeryTokenAsync(client));
         var userAfterLogout = await client.GetStringAsync("/User", TestContext.Current.CancellationToken);
 
         await client.LoginAsync(AdminUserName, AuthorizationConstants.DEFAULT_PASSWORD);
@@ -40,9 +41,54 @@ public class UserControllerLogout : IClassFixture<TestApplication>
     {
         var client = _factory.CreateHttpsClient();
 
-        var response = await client.PostAsync("/User/Logout", null, TestContext.Current.CancellationToken);
+        var response = await PostLogoutAsync(client, await GetAntiforgeryTokenAsync(client));
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+    }
+
+    [Fact]
+    public async Task SignOutWithoutAntiforgeryTokenIsRejected()
+    {
+        var client = _factory.CreateHttpsClient();
+        await client.LoginAsync(AdminUserName, AuthorizationConstants.DEFAULT_PASSWORD);
+
+        var response = await client.PostAsync("/User/Logout", null, TestContext.Current.CancellationToken);
+        var userAfterAttempt = await client.GetStringAsync("/User", TestContext.Current.CancellationToken);
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        Assert.Contains("\"isAuthenticated\":true", userAfterAttempt);
+    }
+
+    [Fact]
+    public async Task SignOutWithTokenFromAnotherBrowserIsRejected()
+    {
+        var attacker = _factory.CreateHttpsClient();
+        var attackerToken = await GetAntiforgeryTokenAsync(attacker);
+        var victim = _factory.CreateHttpsClient();
+        await victim.LoginAsync(AdminUserName, AuthorizationConstants.DEFAULT_PASSWORD);
+
+        var response = await PostLogoutAsync(victim, attackerToken);
+        var userAfterAttempt = await victim.GetStringAsync("/User", TestContext.Current.CancellationToken);
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        Assert.Contains("\"isAuthenticated\":true", userAfterAttempt);
+    }
+
+    [Fact]
+    public async Task SignOutWithValidAntiforgeryTokenSucceeds()
+    {
+        var client = _factory.CreateHttpsClient();
+        await client.LoginAsync(AdminUserName, AuthorizationConstants.DEFAULT_PASSWORD);
+
+        var tokenResponse = await client.GetAsync("/User/AntiforgeryToken", TestContext.Current.CancellationToken);
+        var token = JsonDocument.Parse(await tokenResponse.Content.ReadAsStringAsync(TestContext.Current.CancellationToken))
+            .RootElement.GetProperty("requestToken").GetString();
+        var response = await PostLogoutAsync(client, token);
+        var userAfterLogout = await client.GetStringAsync("/User", TestContext.Current.CancellationToken);
+
+        Assert.True(tokenResponse.Headers.CacheControl?.NoStore, "the token response must not be cached");
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.Contains("\"isAuthenticated\":false", userAfterLogout);
     }
 
     [Fact]
@@ -58,6 +104,19 @@ public class UserControllerLogout : IClassFixture<TestApplication>
             Assert.Equal(HttpStatusCode.OK, response.StatusCode);
             Assert.True(response.Headers.CacheControl?.NoStore, $"{path} must be served with Cache-Control: no-store");
         }
+    }
+
+    private static async Task<string?> GetAntiforgeryTokenAsync(HttpClient client)
+    {
+        var json = JsonDocument.Parse(await client.GetStringAsync("/User/AntiforgeryToken"));
+        return json.RootElement.GetProperty("requestToken").GetString();
+    }
+
+    private static Task<HttpResponseMessage> PostLogoutAsync(HttpClient client, string? antiforgeryToken)
+    {
+        var request = new HttpRequestMessage(HttpMethod.Post, "/User/Logout");
+        request.Headers.Add(AntiforgeryTokenInfo.HeaderName, antiforgeryToken);
+        return client.SendAsync(request);
     }
 
     private static async Task<string> GetTokenVersionAsync(HttpClient client)
