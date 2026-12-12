@@ -34,8 +34,9 @@ public class AuditLoggingMiddleware
                     "API audit: user {User} from {RemoteIp} called {Method} {Path}, status {StatusCode}, trace {TraceId}",
                     context.User.Identity?.Name ?? "anonymous",
                     context.Connection.RemoteIpAddress,
-                    method,
-                    context.Request.Path.Value,
+                    method.ReplaceLineEndings(string.Empty),
+                    // Line breaks are removed so a crafted URL cannot forge log entries
+                    (context.Request.Path.Value ?? string.Empty).ReplaceLineEndings(string.Empty),
                     context.Response.StatusCode,
                     context.TraceIdentifier);
             }

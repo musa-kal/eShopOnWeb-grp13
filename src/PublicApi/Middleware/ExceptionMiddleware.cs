@@ -49,9 +49,12 @@ public class ExceptionMiddleware
         }
         else
         {
-            // Details stay in the log; the caller only gets a reference to quote
+            // Details stay in the log; the caller only gets a reference to quote.
+            // Line breaks are removed from request values so a crafted URL cannot forge log entries.
             _logger.LogError(exception, "Unhandled exception for {Method} {Path}. TraceId: {TraceId}",
-                context.Request.Method, context.Request.Path, context.TraceIdentifier);
+                context.Request.Method.ReplaceLineEndings(string.Empty),
+                (context.Request.Path.Value ?? string.Empty).ReplaceLineEndings(string.Empty),
+                context.TraceIdentifier);
 
             context.Response.StatusCode = (int)HttpStatusCode.InternalServerError;
             await context.Response.WriteAsync(new ErrorDetails()
