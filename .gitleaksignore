@@ -1,0 +1,14 @@
+# Known secret-scan findings in old git history. History is not rewritten (that would break
+# every fork and clone), so each item below is listed by its exact gitleaks fingerprint
+# (commit:file:rule:line). New findings in any other commit, file or line still fail the scan.
+#
+# ASP.NET Core Data Protection key files committed upstream (2020, 2021). Both keys expired
+# in 2022 and are never loaded by the app. The last one was removed from the tree in 1d3f0bc (H-12).
+# Treat them as compromised.
+13fed892ee68a7cd35ba6dc3f2208ea0acbacd05:src/Web/key-768c1632-cf7b-41a9-bb7a-bff228ae8fba.xml:generic-api-key:2
+c05dc8bb704aaa8540576e62b7587fbec2bfc846:src/Web/key-196cd475-fd8f-430e-8b92-e5a04a867670.xml:generic-api-key:2
+#
+# Sample Azure SQL connection strings for servers that are not ours, added upstream in
+# c783174 and removed upstream the same day in b2a3137 (2022). Not in the current tree.
+c7831749337784e49ddff559a1987a12bfee4d2c:src/Web/appsettings.json:generic-api-key:7
+c7831749337784e49ddff559a1987a12bfee4d2c:src/Web/appsettings.json:generic-api-key:8

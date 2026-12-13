@@ -1,6 +1,13 @@
-﻿using BlazorShared;
+﻿using System;
+using System.Threading.RateLimiting;
+using System.Threading.Tasks;
+using BlazorShared;
 using FastEndpoints.Swagger;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.RateLimiting;
+using Microsoft.AspNetCore.Identity;
 using Microsoft.eShopWeb.ApplicationCore.Interfaces;
 using Microsoft.eShopWeb.ApplicationCore.Services;
 using Microsoft.eShopWeb.Infrastructure;
@@ -18,6 +25,8 @@ namespace Microsoft.eShopWeb.PublicApi.Extensions;
 
 public static class ServiceCollectionExtensions
 {
+    public const string AUTH_RATE_LIMIT_POLICY = "auth";
+    public const int AUTH_REQUESTS_PER_MINUTE = 20;
     public static void AddCustomServices(this IServiceCollection services, ConfigurationManager configuration)
     {
         services.AddScoped(typeof(IRepository<>), typeof(EfRepository<>));
@@ -44,7 +53,7 @@ public static class ServiceCollectionExtensions
             .Configure<IOptions<JwtSettings>>((config, jwtSettings) =>
             {
                 var settings = jwtSettings.Value;
-                config.RequireHttpsMetadata = false;
+                config.RequireHttpsMetadata = !environment.IsLocalDevelopment();
                 config.SaveToken = true;
                 config.TokenValidationParameters = new TokenValidationParameters
                 {
@@ -57,7 +66,40 @@ public static class ServiceCollectionExtensions
                     ValidAudience = settings.Audience,
                     ValidateLifetime = true
                 };
+                config.Events = new JwtBearerEvents { OnTokenValidated = RejectRevokedTokenAsync };
             });
+    }
+
+    // A valid signature is not enough: the user must still exist and must not have signed out since the token was issued
+    private static async Task RejectRevokedTokenAsync(TokenValidatedContext context)
+    {
+        var userManager = context.HttpContext.RequestServices.GetRequiredService<UserManager<ApplicationUser>>();
+        var userName = context.Principal?.Identity?.Name;
+        var user = userName is null ? null : await userManager.FindByNameAsync(userName);
+
+        if (user is null || !await userManager.IsApiTokenCurrentAsync(user, context.Principal!))
+        {
+            context.Fail("The token has been revoked.");
+        }
+    }
+
+    /// <summary>
+    /// Limits each client address to a number of sign-in attempts per minute.
+    /// Account lockout stops guessing against one account; this slows guessing across many accounts.
+    /// </summary>
+    public static void AddAuthRateLimiter(this IServiceCollection services)
+    {
+        services.AddRateLimiter(options =>
+        {
+            options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
+            options.AddPolicy(AUTH_RATE_LIMIT_POLICY, context => RateLimitPartition.GetFixedWindowLimiter(
+                context.Connection.RemoteIpAddress?.ToString() ?? "unknown",
+                _ => new FixedWindowRateLimiterOptions
+                {
+                    PermitLimit = AUTH_REQUESTS_PER_MINUTE,
+                    Window = TimeSpan.FromMinutes(1)
+                }));
+        });
     }
 
     public static void AddCorsPolicy(this IServiceCollection services, string policyName, BaseUrlConfiguration baseUrlConfig)

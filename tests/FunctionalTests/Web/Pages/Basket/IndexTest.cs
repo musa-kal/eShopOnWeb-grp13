@@ -10,6 +10,7 @@ public class IndexTest : IClassFixture<TestApplication>
     {
         Client = factory.CreateClient(new WebApplicationFactoryClientOptions
         {
+            BaseAddress = TestApplication.HttpsBaseAddress,
             AllowAutoRedirect = true
         });
     }

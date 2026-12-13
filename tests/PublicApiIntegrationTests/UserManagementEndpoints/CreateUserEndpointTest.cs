@@ -61,11 +61,22 @@ public class CreateUserEndpointTest
         Assert.AreEqual(HttpStatusCode.BadRequest, response.StatusCode);
     }
 
-    private StringContent GetValidNewItemJson(string userName)
+    [TestMethod]
+    public async Task ReturnsBadRequestForEmailOfExistingUser()
+    {
+        var jsonContent = GetValidNewItemJson("second-account@microsoft.com", email: "demouser@microsoft.com");
+        var client = HttpClientHelper.GetAdminClient();
+        var response = await client.PostAsync("api/users", jsonContent);
+
+        Assert.AreEqual(HttpStatusCode.BadRequest, response.StatusCode);
+    }
+
+    private StringContent GetValidNewItemJson(string userName, string? email = null)
     {
         var newUser = new UserDto()
         {
-            UserName = userName
+            UserName = userName,
+            Email = email ?? userName
         };
         var request = new CreateUserRequest
         {

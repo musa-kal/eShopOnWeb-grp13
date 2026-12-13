@@ -13,8 +13,7 @@ namespace Microsoft.eShopWeb.PublicApi.CatalogItemEndpoints;
 /// <summary>
 /// List Catalog Items (paged)
 /// </summary>
-public class CatalogItemListPagedEndpoint(IRepository<CatalogItem> itemRepository, IUriComposer uriComposer,
-        AutoMapper.IMapper mapper)
+public class CatalogItemListPagedEndpoint(IRepository<CatalogItem> itemRepository, IUriComposer uriComposer)
     : Endpoint<ListPagedCatalogItemRequest, ListPagedCatalogItemResponse>
 {
     public override void Configure()
@@ -43,11 +42,16 @@ public class CatalogItemListPagedEndpoint(IRepository<CatalogItem> itemRepositor
 
         var items = await itemRepository.ListAsync(pagedSpec, ct);
 
-        response.CatalogItems.AddRange(items.Select(mapper.Map<CatalogItemDto>));
-        foreach (CatalogItemDto item in response.CatalogItems)
+        response.CatalogItems.AddRange(items.Select(item => new CatalogItemDto
         {
-            item.PictureUri = uriComposer.ComposePicUri(item.PictureUri);
-        }
+            Id = item.Id,
+            Name = item.Name,
+            Description = item.Description,
+            Price = item.Price,
+            PictureUri = uriComposer.ComposePicUri(item.PictureUri),
+            CatalogTypeId = item.CatalogTypeId,
+            CatalogBrandId = item.CatalogBrandId
+        }));
 
         if (request.PageSize > 0)
         {

@@ -36,7 +36,9 @@ public class OrderController : Controller
 
         if (viewModel == null)
         {
-            return BadRequest("No such order found for this user.");
+            // Same answer whether the order does not exist or belongs to someone else
+            Response.StatusCode = StatusCodes.Status404NotFound;
+            return View("NotFound");
         }
 
         return View(viewModel);

@@ -16,22 +16,50 @@ jobs:
     env:
       SOLUTION_FILE: ./eShopOnWeb.slnx
 
-    runs-on: ubuntu-latest
+    # Playwright 1.54 has no browser build for ubuntu-latest (26.04) yet
+    runs-on: ubuntu-24.04
 
     steps:
-    - uses: actions/checkout@v4
+    - uses: actions/checkout@v6
+      with:
+        fetch-depth: 0
+
+    - name: Scan commits for secrets
+      uses: gitleaks/gitleaks-action@v3
+      env:
+        GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
     - name: Setup .NET
-      uses: actions/setup-dotnet@v1
+      uses: actions/setup-dotnet@v5
       with:
         dotnet-version: '10.0.x'
-        include-prerelease: true
 
     - name: Build with dotnet
       run: dotnet build ${{ env.SOLUTION_FILE }} --configuration Release
 
+    - name: Fail on NuGet packages with known vulnerabilities
+      run: |
+        status=0
+        for project in src/*/*.csproj tests/*/*.csproj; do
+          dotnet list "$project" package --vulnerable --include-transitive | tee scan.log
+          if grep -q "has the following vulnerable packages" scan.log; then status=1; fi
+        done
+        exit $status
+
+      # The EndToEnd tests drive Chromium against the Web app on https://localhost:5001.
+      # Browsers go to the shared Playwright cache, so the Release script also serves the Debug test run.
+    - name: Install Playwright browsers
+      run: pwsh tests/EndToEndTests/bin/Release/net10.0/playwright.ps1 install --with-deps chromium
+
+    - name: Create HTTPS development certificate
+      run: dotnet dev-certs https
+
       # See https://josh-ops.com/posts/github-code-coverage/
       # Add coverlet.collector nuget package to test project - 'dotnet add <TestProject.cspoj> package coverlet
     - name: Test with dotnet
+      # LocalDB does not exist on Linux, so the Web app started by the EndToEnd tests uses the in-memory database
+      env:
+        UseOnlyInMemoryDatabase: 'true'
       run: dotnet test ${{ env.SOLUTION_FILE }} --no-restore --verbosity normal --collect:"XPlat Code Coverage" --logger trx --results-directory coverage
       
     - name: Copy Coverage To Predictable Location
@@ -46,7 +74,7 @@ jobs:
         output: 'both'
 
     - name: Upload code coverage results artifact
-      uses: actions/upload-artifact@v4
+      uses: actions/upload-artifact@v6
       if: success() || failure()
       with:
         name: code-coverage-results
@@ -61,7 +89,7 @@ jobs:
       run: echo $PR_NUMBER > pr-number.txt
   
     - name: Upload the PR number
-      uses: actions/upload-artifact@v4
+      uses: actions/upload-artifact@v6
       if: github.event_name == 'pull_request' &&  (success() || failure())
       with:
         name: pr-number

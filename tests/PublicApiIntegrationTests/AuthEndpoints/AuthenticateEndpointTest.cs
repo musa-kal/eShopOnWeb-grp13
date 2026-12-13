@@ -31,4 +31,19 @@ public class AuthenticateEndpoint
 
         Assert.AreEqual(expectedResult, model!.Result);
     }
+
+    [TestMethod]
+    [DataRow("{\"password\":\"x\"}")]
+    [DataRow("{\"username\":\"demouser@microsoft.com\"}")]
+    [DataRow("{}")]
+    public async Task ReturnsBadRequestWithoutInternalDetailsGivenMissingCredentials(string json)
+    {
+        var jsonContent = new StringContent(json, Encoding.UTF8, "application/json");
+        var response = await ProgramTest.NewClient.PostAsync("api/authenticate", jsonContent);
+        var stringResponse = await response.Content.ReadAsStringAsync();
+
+        Assert.AreEqual(System.Net.HttpStatusCode.BadRequest, response.StatusCode);
+        Assert.IsFalse(stringResponse.Contains("Value cannot be null"), "The response must not contain an exception message");
+        Assert.IsFalse(stringResponse.Contains("Parameter"), "The response must not name internal parameters");
+    }
 }

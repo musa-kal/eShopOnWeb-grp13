@@ -77,9 +77,12 @@ public class LoginModel : PageModel
             var result = await _signInManager.PasswordSignInAsync(Input!.Email!, Input!.Password!, 
                 false, true);
 
+            // Line breaks are removed so a crafted email cannot forge log entries
+            var emailForLog = Input.Email!.ReplaceLineEndings(string.Empty);
+            var remoteIp = HttpContext.Connection.RemoteIpAddress;
             if (result.Succeeded)
             {
-                _logger.LogInformation("User logged in.");
+                _logger.LogInformation("Sign-in succeeded for {Email} from {RemoteIp}", emailForLog, remoteIp);
                 await TransferAnonymousBasketToUserAsync(Input?.Email);
                 return LocalRedirect(returnUrl);
             }
@@ -89,11 +92,12 @@ public class LoginModel : PageModel
             }
             if (result.IsLockedOut)
             {
-                _logger.LogWarning("User account locked out.");
+                _logger.LogWarning("Sign-in refused for {Email} from {RemoteIp}: account locked out", emailForLog, remoteIp);
                 return RedirectToPage("./Lockout");
             }
             else
             {
+                _logger.LogWarning("Sign-in failed for {Email} from {RemoteIp}", emailForLog, remoteIp);
                 ModelState.AddModelError(string.Empty, "Invalid login attempt.");
                 return Page();
             }

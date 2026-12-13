@@ -17,9 +17,11 @@ public class CatalogItem
     public string CatalogBrand { get; set; } = "NotSet";
 
     [Required(ErrorMessage = "The Name field is required")]
+    [StringLength(50)]
     public string Name { get; set; }
 
     [Required(ErrorMessage = "The Description field is required")]
+    [StringLength(1000)]
     public string Description { get; set; }
 
     // decimal(18,2)

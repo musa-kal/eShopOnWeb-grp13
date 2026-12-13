@@ -25,6 +25,7 @@ builder.Services.AddIdentity<ApplicationUser, IdentityRole>()
            .AddDefaultUI()
            .AddEntityFrameworkStores<AppIdentityDbContext>()
            .AddDefaultTokenProviders();
+builder.Services.ConfigureIdentityPolicy();
 
 var gitHubClientId = builder.Configuration["GitHub:ClientId"] ?? string.Empty;
 
@@ -53,6 +54,7 @@ builder.Services.AddJwtSettings(builder.Configuration, builder.Environment);
 builder.Services.AddScoped<ITokenClaimsService, IdentityTokenClaimService>();
 builder.Services.AddCoreServices(builder.Configuration);
 builder.Services.AddWebServices(builder.Configuration);
+builder.Services.AddAccountRateLimiter();
 
 // Add memory cache services
 builder.Services.AddMemoryCache();
@@ -70,6 +72,8 @@ builder.Services.AddMvc(options =>
 
 });
 builder.Services.AddControllersWithViews();
+// The admin panel sends its anti-forgery token in this header (forms keep using the hidden field)
+builder.Services.AddAntiforgery(options => options.HeaderName = BlazorAdmin.Authorization.AntiforgeryTokenInfo.HeaderName);
 builder.Services.AddRazorPages(options =>
 {
     options.Conventions.AuthorizePage("/Basket/Checkout");
@@ -91,6 +95,13 @@ builder.AddSeqEndpoint(connectionName: "seq");
 
 builder.Services.AddDatabaseDeveloperPageExceptionFilter();
 
+builder.Services.AddHsts(options =>
+{
+    options.MaxAge = TimeSpan.FromDays(365);
+    options.IncludeSubDomains = true;
+});
+builder.WebHost.ConfigureKestrel(options => options.AddServerHeader = false);
+
 var app = builder.Build();
 
 app.Logger.LogInformation("App created...");
@@ -108,6 +119,8 @@ if (!string.IsNullOrEmpty(catalogBaseUrl))
 }
 
 
+app.UseMiddleware<SecurityHeadersMiddleware>();
+
 app.UseCustomHealthChecks();
 
 app.UseTroubleshootingMiddlewares();
@@ -117,9 +130,24 @@ app.UseBlazorFrameworkFiles();
 app.UseStaticFiles();
 app.UseRouting();
 
+app.UseRateLimiter();
 app.UseCookiePolicy();
 app.UseAuthentication();
 app.UseAuthorization();
+// Pages rendered for a signed-in user must not be kept by the browser, so that Back after signing out cannot show them again
+app.Use((context, next) =>
+{
+    if (context.User.Identity?.IsAuthenticated == true)
+    {
+        context.Response.OnStarting(() =>
+        {
+            context.Response.Headers.CacheControl = "no-store";
+            return Task.CompletedTask;
+        });
+    }
+
+    return next();
+});
 app.UseMiddleware<UserContextEnrichmentMiddleware>();
 app.MapControllerRoute("default", "{controller:slugify=Home}/{action:slugify=Index}/{id?}");
 app.MapRazorPages();

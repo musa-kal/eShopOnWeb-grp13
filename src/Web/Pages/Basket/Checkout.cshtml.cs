@@ -90,8 +90,8 @@ public class CheckoutModel : PageModel
         if (_username != null) return;
 
         _username = Guid.NewGuid().ToString();
-        var cookieOptions = new CookieOptions();
-        cookieOptions.Expires = DateTime.Today.AddYears(10);
+        var cookieOptions = new CookieOptions { IsEssential = true, HttpOnly = true, Secure = true, SameSite = SameSiteMode.Strict };
+        cookieOptions.Expires = DateTime.Today.AddDays(Constants.BASKET_COOKIE_LIFETIME_DAYS);
         Response.Cookies.Append(Constants.BASKET_COOKIENAME, _username, cookieOptions);
     }
 }

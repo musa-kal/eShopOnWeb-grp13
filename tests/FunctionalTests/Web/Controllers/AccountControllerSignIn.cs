@@ -12,6 +12,7 @@ public class AccountControllerSignIn : IClassFixture<TestApplication>
     {
         Client = factory.CreateClient(new WebApplicationFactoryClientOptions
         {
+            BaseAddress = TestApplication.HttpsBaseAddress,
             AllowAutoRedirect = false
         });
     }
@@ -63,7 +64,7 @@ public class AccountControllerSignIn : IClassFixture<TestApplication>
         var keyValues = new List<KeyValuePair<string, string>>
         {
             new("Email", "demouser@microsoft.com"),
-            new("Password", "Pass@word1"),
+            new("Password", Microsoft.eShopWeb.ApplicationCore.Constants.AuthorizationConstants.DEFAULT_PASSWORD),
             new(WebPageHelpers.TokenTag, WebPageHelpers.GetRequestVerificationToken(stringResponse1))
         };
         var formContent = new FormUrlEncodedContent(keyValues);
@@ -83,7 +84,7 @@ public class AccountControllerSignIn : IClassFixture<TestApplication>
         var keyValues = new List<KeyValuePair<string, string>>
         {
             new("Email", "demouser@microsoft.com"),
-            new("Password", "Pass@word1"),
+            new("Password", Microsoft.eShopWeb.ApplicationCore.Constants.AuthorizationConstants.DEFAULT_PASSWORD),
             new(WebPageHelpers.TokenTag, WebPageHelpers.GetRequestVerificationToken(stringResponse1))
         };
         var formContent = new FormUrlEncodedContent(keyValues);

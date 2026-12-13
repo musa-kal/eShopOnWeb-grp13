@@ -1,4 +1,6 @@
-﻿using Microsoft.EntityFrameworkCore;
+﻿using Microsoft.AspNetCore.Identity;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.eShopWeb.ApplicationCore.Constants;
 using Microsoft.eShopWeb.Infrastructure.Data;
 using Microsoft.eShopWeb.Infrastructure.Identity;
 using Microsoft.Extensions.Configuration;
@@ -53,6 +55,18 @@ public static class Dependencies
                 options.AddInterceptors(provider.GetRequiredService<DbCallCountingInterceptor>());
             });
         }
+    }
+
+    /// <summary>
+    /// Password and account rules shared by the Web app and the PublicApi.
+    /// </summary>
+    public static void ConfigureIdentityPolicy(this IServiceCollection services)
+    {
+        services.Configure<IdentityOptions>(options =>
+        {
+            options.Password.RequiredLength = AuthorizationConstants.PASSWORD_MINIMUM_LENGTH;
+            options.User.RequireUniqueEmail = true;
+        });
     }
 
     public static void AddJwtSettings(this IServiceCollection services, IConfiguration configuration, IHostEnvironment environment)

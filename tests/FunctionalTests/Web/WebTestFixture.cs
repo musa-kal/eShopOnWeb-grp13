@@ -10,7 +10,15 @@ namespace Microsoft.eShopWeb.FunctionalTests.Web;
 
 public class TestApplication : WebApplicationFactory<IBasketViewModelService>
 {
+    // The app marks its cookies Secure, so test clients must talk HTTPS to keep them
+    public static readonly Uri HttpsBaseAddress = new("https://localhost");
+
     private readonly string _environment = "Development";
+
+    public TestApplication()
+    {
+        ClientOptions.BaseAddress = HttpsBaseAddress;
+    }
 
     protected override IHost CreateHost(IHostBuilder builder)
     {
